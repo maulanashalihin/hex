@@ -256,7 +256,7 @@ priv fn win_dl_wide_buf_to_str(buf: [u16], byte_len: u32) -> Option<str> {
 
 // ---- Process-lifetime state (strict leaf lock; never do I/O or join under lock) ----
 
-priv struct WinDlJob { gen: u64, expected: u64, url: WinDlUrl, dir: str, name: str, sha: str, ua: str }
+priv struct WinDlJob { gen: u64, kind: u64, expected: u64, url: WinDlUrl, dir: str, name: str, sha: str, ua: str }
 
 /// `active_req` is the sole owner of `WinHttpCloseHandle` for the in-flight request while non-zero.
 priv linear struct WinDlState {
@@ -462,7 +462,7 @@ priv fn win_dl_fetch_chunk(
     }
 }
 
-priv fn win_dl_verify_fd(fd: std.os.Fd, expected: u64, sha_hex: str, gen: u64, name: str) -> WinDlVerify needs { std.sys.Fs, std.sys.Clock, WinDlShim } {
+priv fn win_dl_verify_fd(fd: std.os.Fd, expected: u64, sha_hex: str, gen: u64, name: str, kind: u64) -> WinDlVerify needs { std.sys.Fs, std.sys.Clock, WinDlShim } {
     let .Ok(st) = try std.sys.Fs.stat_fd(fd) else { return .Fail { reason: "Downloaded path is not a regular file" } }
     if !(st.kind is .File) { return .Fail { reason: "Downloaded path is not a regular file" } }
     if expected > 0 && st.len != expected { return .Fail { reason: "Size mismatch (got ${st.len}, expected ${expected})" } }
@@ -475,7 +475,7 @@ priv fn win_dl_verify_fd(fd: std.os.Fd, expected: u64, sha_hex: str, gen: u64, n
         buf.clear()
         let .Ok(n) = try std.sys.Fs.read_at(fd, seen, WIN_DL_SHA_CHUNK, mut buf) else { return .Fail { reason: "Read error while verifying" } }
         if n == 0 { break }
-        if seen == 0 && !win_dl_has_model_magic(buf.view_of(), name) {
+        if seen == 0 && kind != 2 && !win_dl_has_model_magic(buf.view_of(), name) {
             let reason = if win_dl_ends_with_bin_ci(name) { "Downloaded file is not a valid GGML model" } else { "Downloaded file is not a valid GGUF model" }
             return .Fail { reason }
         }
@@ -538,7 +538,7 @@ priv fn win_dl_fetch_and_verify(j: WinDlJob, part_p: str) -> (WinDlVerify, bool)
         if (try std.sys.Fs.sync(fd, .Stable)) is .Err { return (.Fail { reason: "Could not flush downloaded file" }, false) }
     }
     win_dl_set_state(j.gen, WIN_DL_VERIFYING, 0, total, "", true)
-    let vr = win_dl_verify_fd(fd, j.expected, j.sha, j.gen, j.name)
+    let vr = win_dl_verify_fd(fd, j.expected, j.sha, j.gen, j.name, j.kind)
     let drop_part = vr is .Fail
     (vr, drop_part)
 }
@@ -561,7 +561,7 @@ priv fn win_dl_already_installed(j: WinDlJob, dest_p: str) -> Option<WinDlVerify
     if !(st.kind is .File) || st.len != j.expected { return .None }
     let .Ok(fd) = try std.sys.Fs.open(dest_p, .ReadNonBlockNoFollow) else { return .None }
     defer std.sys.Fs.close_quiet(move fd)
-    let vr = win_dl_verify_fd(fd, j.expected, j.sha, j.gen, j.name)
+    let vr = win_dl_verify_fd(fd, j.expected, j.sha, j.gen, j.name, j.kind)
     if vr is .Ok || vr is .Cancelled { .Some(vr) } else { .None }
 }
 
@@ -623,7 +623,7 @@ pub fn win_download_start(
     job_id: u64, slot: u64, kind: u64, url: [u8], models_dir: [u8],
     filename: [u8], expected_bytes: u64, sha256_hex: [u8], user_agent: [u8],
 ) -> u64 {
-    if job_id == 0 || kind > 1 || sha256_hex.len() != 64 { return 0 }
+    if job_id == 0 || kind > 2 || sha256_hex.len() != 64 { return 0 }
     let .Some(url_s) = win_dl_decode_str(url, 2048) else { return 0 }
     let .Some(dir_s) = win_dl_decode_str(models_dir, 4096) else { return 0 }
     let .Some(name_s) = win_dl_decode_str(filename, 200) else { return 0 }
@@ -645,7 +645,7 @@ pub fn win_download_start(
             WinDlShim.wake_ui()
             return 1
         }
-        let job = WinDlJob { gen: my_gen, expected: expected_bytes, url: parsed_url, dir: dir_s, name: name_s, sha: sha_s, ua: win_dl_sanitize_ua(user_agent) }
+        let job = WinDlJob { gen: my_gen, kind, expected: expected_bytes, url: parsed_url, dir: dir_s, name: name_s, sha: sha_s, ua: win_dl_sanitize_ua(user_agent) }
         let .Some((bid2, st2)) = win_dl_state_take() else { return 0 }
         if st2.gen != my_gen || st2.cancel {
             let cancelled = st2.gen == my_gen && st2.cancel

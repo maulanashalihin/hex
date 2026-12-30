@@ -261,8 +261,8 @@ priv fn linux_dl_run(j: LinuxDlJob) needs { std.sys.Fs, std.sys.Process, std.sys
         linux_dl_set(LINUX_DL_FAILED, actual, "SHA-256 verification failed")
         return
     }
-    if j.kind == 0 {
-        if !linux_has_model_magic(part_p, j.name) {
+    if j.kind == 0 || j.kind == 2 {
+        if j.kind == 0 && !linux_has_model_magic(part_p, j.name) {
             linux_remove_quiet(part_p)
             let msg = if linux_ends_with_bin_ci(j.name) { "invalid GGML header" } else { "invalid GGUF header" }
             linux_dl_set(LINUX_DL_FAILED, actual, msg)
@@ -339,8 +339,8 @@ pub fn linux_download_start(
     sha256_hex: [u8],
     user_agent: [u8],
 ) -> u64 {
-    // Reject kind != 0 (CoreML cleanup bundle is macOS-only) before spawning a download.
-    if job_id == 0 || expected_bytes == 0 || kind != 0 || sha256_hex.len() != 64 { return 0 }
+    // Reject kind != 0 and != 2 (CoreML cleanup bundle is macOS-only) before spawning a download.
+    if job_id == 0 || expected_bytes == 0 || (kind != 0 && kind != 2) || sha256_hex.len() != 64 { return 0 }
     let .Some(url_s) = linux_decode_cstr(url, 4096) else { return 0 }
     let .Some(dir_s) = linux_decode_cstr(models_dir, LINUX_PATH_MAX - 1) else { return 0 }
     let .Some(name_s) = linux_decode_cstr(filename, 255) else { return 0 }

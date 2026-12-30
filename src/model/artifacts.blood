@@ -1,4 +1,4 @@
-/// Pinned GGUF and legacy GGML speech model catalog matching Hex 3 (22 downloadable models)
+/// Pinned GGUF, legacy GGML, and TinyASR speech model catalog matching Hex 3 (23 downloadable models)
 /// plus the macOS Smart Cleanup archive. All repositories, revisions, byte sizes, and SHA-256
 /// digests are pinned verbatim; zero `hex_host` imports.
 namespace hex
@@ -6,8 +6,12 @@ namespace hex
 priv const MODEL_SLOT_PARAKEET: u64 = 0
 priv const MODEL_SLOT_COHERE: u64 = 1
 priv const MODEL_ONBOARDING_CATALOG_COUNT: u64 = 2
-priv const MODEL_SPEECH_CATALOG_COUNT: u64 = 22
-priv const MODEL_SLOT_CLEANUP: u64 = 22
+priv const MODEL_SPEECH_CATALOG_COUNT: u64 = 23
+priv const MODEL_SLOT_CLEANUP: u64 = 23
+/// Auxiliary TinyASR Silero VAD download (not a picker speech model; fetched
+/// automatically after the TinyASR speech model installs).
+priv const MODEL_SLOT_TINYASR_VAD: u64 = 24
+priv const MODEL_SLOT_TINYASR: u64 = 22
 
 /// Language coverage set shared by pinned speech model catalog entries.
 @derive(Copy, Eq, Show)
@@ -25,6 +29,7 @@ priv enum ModelLangSet {
     Arabic
     Norwegian
     Swedish
+    IndonesianMalay
 }
 
 priv struct DownloadableModel {
@@ -408,6 +413,23 @@ priv fn core_download_model(slot: u64) -> Option<DownloadableModel> {
             fixed_lang: "sv",
         })
         22 => .Some(DownloadableModel {
+            slot: 22,
+            kind: DL_KIND_TINYASR_GZ,
+            display_name: "TinyASR Indonesian",
+            size_label: "30 MB",
+            filename: "tinyasr-id-ms.tzf.gz",
+            remote_filename: "models/id-ms.tzf.gz",
+            bytes: 31_307_736u64,
+            sha256: "5f4dc3a9a59b4ffbac3dfcef3cbd487c1859cb3967f38c1400e7a85230ae7eac",
+            hf_repo: "TelegramMessenger/TinyASR",
+            hf_rev: "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+            direct_url: "",
+            lang_badge: "Indonesian",
+            lang_set: .IndonesianMalay,
+            accepts_language_hint: true,
+            supports_language_detection: true,
+        })
+        23 => .Some(DownloadableModel {
             slot: MODEL_SLOT_CLEANUP,
             kind: DL_KIND_CLEANUP_ZIP,
             display_name: "Smart Cleanup",
@@ -418,6 +440,19 @@ priv fn core_download_model(slot: u64) -> Option<DownloadableModel> {
             hf_repo: "",
             hf_rev: "",
             direct_url: "https://github.com/anomalyco/hex/releases/download/model-cleanup-tagger-3/HexCleanupTagger-3-macos.zip",
+        })
+        24 => .Some(DownloadableModel {
+            slot: MODEL_SLOT_TINYASR_VAD,
+            kind: DL_KIND_TINYASR_GZ,
+            display_name: "TinyASR VAD",
+            size_label: "2 MB",
+            filename: "tinyasr-silero-vad.onnx.gz",
+            remote_filename: "models/silero_vad.onnx.gz",
+            bytes: 1_936_861u64,
+            sha256: "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+            hf_repo: "TelegramMessenger/TinyASR",
+            hf_rev: "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+            direct_url: "",
         })
         _ => .None
     }

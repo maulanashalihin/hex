@@ -469,7 +469,7 @@ test "linux host: exported file, runtime, JSC, download, cleanup, and paste hook
             assert StatusHost.download_start(1, 0, 0, "https://example.com/m.gguf", dir, ".", 3, sha, "") == 0
             assert StatusHost.download_start(1, 0, 0, "https://example.com/m.gguf", dir, ".download.lock", 3, sha, "") == 0
             assert StatusHost.download_start(1, 0, 1, "https://example.com/m.gguf", dir, "m.gguf", 3, sha, "") == 0
-            assert StatusHost.download_start(1, 0, 2, "https://example.com/m.gguf", dir, "m.gguf", 3, sha, "") == 0
+            assert StatusHost.download_start(1, 0, 99, "https://example.com/m.gguf", dir, "m.gguf", 3, sha, "") == 0
             assert StatusHost.download_start(1, 0, 0, "https://example.com/m.gguf", dir, "m.gguf", 3, "deadbeef", "") == 0
             assert PasteHost.open_settings_pane(6) == 0
             assert PasteHost.open_settings_pane(99) == 0

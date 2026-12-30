@@ -10,6 +10,7 @@ pub enum ModelFamily {
     Qwen3
     Whisper
     SenseVoice
+    TinyAsr
     Unknown
 }
 
@@ -49,6 +50,7 @@ pub fn ModelFamily.slug(f: ModelFamily) -> str {
         ModelFamily.Qwen3 => "qwen"
         ModelFamily.Whisper => "whisper"
         ModelFamily.SenseVoice => "sensevoice"
+        ModelFamily.TinyAsr => "tinyasr"
         ModelFamily.Unknown => "unknown"
     }
 }
@@ -67,6 +69,8 @@ priv fn model_family_from_arch(arch: str) -> ModelFamily {
         .Whisper
     } else if low.starts_with("sensevoice") || low.starts_with("funasr") {
         .SenseVoice
+    } else if low.starts_with("tinyasr") || low.starts_with("zipformer") {
+        .TinyAsr
     } else {
         .Unknown
     }
@@ -88,6 +92,8 @@ priv fn model_family_from_name(name_or_path: str) -> ModelFamily {
         .Whisper
     } else if low.contains("sensevoice") || low.contains("funasr") {
         .SenseVoice
+    } else if low.contains("tinyasr") {
+        .TinyAsr
     } else {
         .Unknown
     }
@@ -112,6 +118,7 @@ priv fn model_default_chunk_ms(fam: ModelFamily) -> u64 {
         ModelFamily.Cohere => 32_000
         ModelFamily.Parakeet => 45_000
         ModelFamily.Qwen3 => 45_000
+        ModelFamily.TinyAsr => 45_000
         ModelFamily.Unknown => 30_000
     }
 }
@@ -133,7 +140,7 @@ priv fn model_effective_chunk_samples(fam: ModelFamily, native_max_audio_ms: u64
 priv fn model_cleanup_asr(fam: ModelFamily) -> CleanupAsr {
     match fam {
         ModelFamily.Qwen3 => CleanupAsr.Qwen3
-        ModelFamily.Parakeet | ModelFamily.Cohere | ModelFamily.Whisper | ModelFamily.SenseVoice | ModelFamily.Unknown => CleanupAsr.Parakeet
+        ModelFamily.Parakeet | ModelFamily.Cohere | ModelFamily.Whisper | ModelFamily.SenseVoice | ModelFamily.TinyAsr | ModelFamily.Unknown => CleanupAsr.Parakeet
     }
 }
 
@@ -173,7 +180,7 @@ priv fn offline_padded_len(n: u64) -> u64 {
 /// background `LivePauseCapture` for >12 s takes.
 @budget(max_heap_allocs: 0)
 pub fn ModelFamily.allows_live_stream(fam: ModelFamily) -> bool {
-    !(fam is .Parakeet)
+    !(fam is .Parakeet) && !(fam is .TinyAsr)
 }
 
 @derive(Copy, Eq, Show)

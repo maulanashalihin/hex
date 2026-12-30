@@ -133,9 +133,29 @@ priv fn read_gguf_model_meta(path: str) -> GgufModelMeta needs { std.sys.Fs } {
     }
 }
 
+/// Validates the pinned TinyASR gzip speech model and its Silero VAD companion file
+/// (same directory) before handing `path` to the shim's TinyASR backend.
+priv fn validate_tinyasr_model_file(path: str) -> Result<str, str> needs { std.sys.Fs } {
+    let st = try { std.sys.Fs.stat(path)? } catch {
+        std.sys.IoError { .. } => return .Err("cannot open model file: ${path}")
+    }
+    if st.len < MODEL_MIN_BYTES {
+        return .Err("model file is too small (${st.len} bytes)")
+    }
+    let vad_path = path_join(path_dirname(path), "tinyasr-silero-vad.onnx.gz")
+    let vst = try { std.sys.Fs.stat(vad_path)? } catch {
+        std.sys.IoError { .. } => return .Err("TinyASR voice-activity model is missing (re-download TinyASR Indonesian)")
+    }
+    if vst.len == 0 {
+        return .Err("TinyASR voice-activity model is missing (re-download TinyASR Indonesian)")
+    }
+    .Ok("tinyasr indonesian-malay (${st.len} bytes)")
+}
+
 /// Validates a `.gguf` file on disk before handing `path` to C++ `transcribe.cpp`.
 /// Returns `.Ok(summary)` (e.g. `"v3 parakeet (961 tensors)"`) or `.Err(reason)`.
 priv fn validate_gguf_model_file(path: str) -> Result<str, str> needs { std.sys.Fs } {
+    if is_catalog_tinyasr_gz(path) { return validate_tinyasr_model_file(path) }
     let probe: Result<str, str> = try {
         let fd: std.os.Fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?
         defer std.sys.close_quiet(move fd)

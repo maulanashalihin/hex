@@ -19,6 +19,14 @@ test "core model download catalog pins exact Hex artifact metadata and builds va
     assert ch.filename == "cohere-transcribe-2.0-Q8_0.gguf"
     assert ch.bytes == 2_352_361_856u64 && ch.sha256.len() == 64 && ch.kind == DL_KIND_GGUF
 
+    let .Some(ta) = core_download_model(MODEL_SLOT_TINYASR) else {
+        assert false
+        return
+    }
+    assert ta.filename == "tinyasr-id-ms.tzf.gz"
+    assert ta.bytes == 31_307_736u64 && ta.sha256.len() == 64 && ta.kind == DL_KIND_TINYASR_GZ
+    assert core_model_download_url(ta, "") == "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/id-ms.tzf.gz"
+
     let .Some(cl) = core_download_model(MODEL_SLOT_CLEANUP) else {
         assert false
         return
@@ -472,7 +480,7 @@ test "can_delete_installed_model allows owned and shared catalog models with str
             assert !can_delete_installed_model(mdt_model(p, 700, false, false), c_dl)
         }
 
-        // Non-catalog files, cleanup slot 22, siblings in hex/, outside dirs, nested, dir, missing, and traversal.
+        // Non-catalog files, cleanup slot 23, siblings in hex/, outside dirs, nested, dir, missing, and traversal.
         for bad in [
             bad_custom, bad_bin, bad_aux, bad_cleanup_zip, bad_cleanup_nested, hex_cleanup,
             bad_txt, bad_part, bad_stem, nested_gguf, hex_nested_gguf, hex_root_gguf.clone(),

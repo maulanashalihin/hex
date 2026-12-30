@@ -231,6 +231,8 @@ test "model family and streaming capability: GGUF metadata, Hex 3 filenames, and
     assert model_family_from_name("QwenCleo-ASR-1.7B-Q8_0.gguf") == .Qwen3
     assert model_family_from_name("ivrit-whisper-large-v3-turbo-Q8_0.gguf") == .Whisper
     assert model_family_from_name("my-custom-ukrainian-ft-Q8_0.gguf") == .Unknown
+    assert model_family_from_name("tinyasr-id-ms.tzf.gz") == .TinyAsr
+    assert model_family_from_name("tinyasr-silero-vad.onnx.gz") == .TinyAsr
 
     // GGUF general.architecture wins over arbitrary or misleading filenames.
     assert model_family_from_meta(GgufModelMeta { arch: "parakeet" }, "my-custom-ukrainian-ft-Q8_0.gguf") == .Parakeet

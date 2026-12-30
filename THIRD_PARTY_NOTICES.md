@@ -33,6 +33,19 @@ https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/tree/c5ee570b15
 
 License: https://www.apache.org/licenses/LICENSE-2.0
 
+### TinyASR Indonesian/Malay
+
+The TinyASR Indonesian/Malay Zipformer model (`id-ms.tzf`) and its Silero VAD
+companion from TelegramMessenger's TinyASR collection
+(https://huggingface.co/TelegramMessenger/TinyASR), originally from
+https://github.com/dkaraush/tinyasr. Apache License 2.0. Downloaded on demand
+as `tinyasr-id-ms.tzf.gz` (gzip-compressed; inflated in memory at load)
+together with `tinyasr-silero-vad.onnx.gz`. The models were trained primarily
+on YODAS v3 (ESPnet, CC BY 3.0); see the tinyasr repository for per-source
+attribution.
+
+License: https://www.apache.org/licenses/LICENSE-2.0
+
 ### Cleanup Tagger
 
 Hex's cleanup tagger (`CleanupTaggerV3.1`) is fine-tuned from Answer.AI's
@@ -85,6 +98,18 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+### tinyasr
+
+The `tinyasr` Rust library (https://github.com/dkaraush/tinyasr, pinned rev
+`c2e03f26442ab2e4b9e14c3919a85eede2f86d84`, built by
+`scripts/build-tinyasr.sh` into `libtinyasr.a`) is statically linked as the
+inference engine for the TinyASR Indonesian model. Apache License 2.0. The
+full license text is available at
+https://www.apache.org/licenses/LICENSE-2.0 and ships with the upstream
+repository.
+
+License: https://www.apache.org/licenses/LICENSE-2.0
 
 ### transcribe.cpp
 

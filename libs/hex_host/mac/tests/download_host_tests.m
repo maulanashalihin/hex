@@ -141,6 +141,13 @@ int main(void) {
         assert(hex_mac_download_start(1, 0, 0, (const uint8_t *)"https://example.com/a", 21,
                                       (const uint8_t *)tmpl, strlen(tmpl), (const uint8_t *)"x.gguf", 6,
                                       10, (const uint8_t *)"ABCD", 4, NULL, 0) == 0);
+        // Kind 3 is rejected outright; kind 2 (TinyASR gzip) shares GGUF validation (no magic check).
+        assert(hex_mac_download_start(1, 0, 3, (const uint8_t *)"https://example.com/a", 21,
+                                      (const uint8_t *)tmpl, strlen(tmpl), (const uint8_t *)"x.tzf.gz", 10,
+                                      10, (const uint8_t *)goodSha, 64, NULL, 0) == 0);
+        assert(hex_mac_download_start(1, 0, 2, (const uint8_t *)"https://example.com/a", 21,
+                                      (const uint8_t *)tmpl, strlen(tmpl), (const uint8_t *)"x.tzf.gz", 10,
+                                      10, (const uint8_t *)"ABCD", 4, NULL, 0) == 0);
 
         uint8_t gguf[1024];
         memset(gguf, 0x5a, sizeof(gguf));
@@ -151,7 +158,7 @@ int main(void) {
         [[NSData dataWithBytes:gguf length:300] writeToFile:partial atomically:YES];
 
         TinyHttp srv; pthread_t th;
-        start_http(&srv, gguf, sizeof(gguf), 2, &th);
+        start_http(&srv, gguf, sizeof(gguf), 3, &th);
         char url[128];
         snprintf(url, sizeof(url), "http://127.0.0.1:%u/tiny.gguf", srv.port);
 
@@ -182,6 +189,17 @@ int main(void) {
         assert(wait_done(4, err, sizeof(err)) == 7);
         assert(strstr(err, "Checksum") != NULL);
         assert(![[NSFileManager defaultManager] fileExistsAtPath:[dir stringByAppendingPathComponent:@"bad.gguf.partial"]]);
+
+        // Kind 2 (TinyASR gzip) installs like GGUF: rename + receipt, no magic check.
+        const char *tname = "tinyasr-id-ms.tzf.gz";
+        assert(hex_mac_download_start(8, 22, 2, (const uint8_t *)url, strlen(url),
+                                      (const uint8_t *)tmpl, strlen(tmpl), (const uint8_t *)tname, strlen(tname),
+                                      sizeof(gguf), (const uint8_t *)sha, 64, NULL, 0) == 1);
+        assert(wait_done(8, NULL, 0) == 5);
+        NSString *tdest = [dir stringByAppendingPathComponent:@"tinyasr-id-ms.tzf.gz"];
+        assert([[NSFileManager defaultManager] fileExistsAtPath:tdest]);
+        NSData *trec = [NSData dataWithContentsOfFile:[tdest stringByAppendingString:@".verified.json"]];
+        assert(trec != nil);
         close(srv.lfd);
         pthread_join(th, NULL);
 

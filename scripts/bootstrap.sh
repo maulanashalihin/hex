@@ -236,6 +236,19 @@ elif [ ! -s "$TC_VENDOR/.sha256" ] || [ -L "$TC_VENDOR/.sha256" ]; then
   echo "bootstrap.sh: warning — $TC_VENDOR is missing its .sha256 stamp (run bash scripts/install-toolchain.sh, or ./scripts/build-transcribe.sh <target> --install for local builds)." >&2
 fi
 
+# 4b. TinyASR static library for the shim's TinyASR backend (macOS/Linux links; not built on Windows).
+if ! hex_is_windows; then
+  TN_LIB="$ROOT/libs/hex_host/vendor/tinyasr/lib/libtinyasr.a"
+  if [ ! -f "$TN_LIB" ]; then
+    if command -v cargo >/dev/null 2>&1; then
+      echo "bootstrap.sh: building TinyASR static library (scripts/build-tinyasr.sh)..."
+      bash "$ROOT/scripts/build-tinyasr.sh"
+    else
+      echo "bootstrap.sh: warning — $TN_LIB missing and cargo not found; install Rust or run ./scripts/build-tinyasr.sh." >&2
+    fi
+  fi
+fi
+
 # 5. Check persistent codesign identity (TCC grants must survive rebuilds)
 if [ "$(uname -s)" = "Darwin" ]; then
   SIGN_ID="${BLOOD_HEX_CODESIGN_ID:-${BLOOD_HEX_SIGN_IDENTITY:-${CODESIGN_IDENTITY:-}}}"

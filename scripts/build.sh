@@ -195,6 +195,15 @@ check_windows_transcribe() {
   check_transcribe_stamp "windows-$ARCH"
 }
 
+check_tinyasr_lib() {
+  local lib_file="$ROOT/libs/hex_host/vendor/tinyasr/lib/libtinyasr.a"
+  local hdr_file="$ROOT/libs/hex_host/vendor/tinyasr/include/tinyasr.h"
+  if [ ! -f "$lib_file" ] || [ ! -f "$hdr_file" ]; then
+    echo "build.sh: missing TinyASR static library ($lib_file); build it with: ./scripts/build-tinyasr.sh" >&2
+    exit 1
+  fi
+}
+
 find_windows_sdk_include() {
   local pf86 sdk_root sdk_ver inc_root cand latest=""
   pf86="$(printenv 'ProgramFiles(x86)' 2>/dev/null || printf 'C:/Program Files (x86)')"
@@ -349,6 +358,7 @@ ACTOOL_LOG=""
 ICON_STAGE=""
 if [ "$HOST_OS" = "Darwin" ]; then
   check_macos_transcribe_arch "$ARCH"
+  check_tinyasr_lib
   # Compile the asset catalog in parallel with blood build hex_cmd.main (independent of the Blood store).
   # Keep hex_dsp.c sequential after hex_cmd.main: Blood's store rejects concurrent build owners.
   if [ -d "$ROOT/resources/AppIcon.icon" ] && xcrun --find actool >/dev/null 2>&1; then
@@ -371,6 +381,7 @@ if [ "$HOST_OS" = "Darwin" ]; then
   fi
 elif [ "$HOST_OS" = "Linux" ]; then
   check_linux_transcribe
+  check_tinyasr_lib
   setup_linux_wgpu_cc
 elif hex_is_windows; then
   check_windows_transcribe

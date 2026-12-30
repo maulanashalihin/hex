@@ -131,6 +131,15 @@ priv fn is_auxiliary_gguf(filename: str) -> bool {
     starts_with_ci(filename, "silero") || starts_with_ci(filename, "vad-") || starts_with_ci(filename, "smart-turn")
 }
 
+/// True for the pinned TinyASR speech model file (gzip-compressed `.tzf` weights stored
+/// as `tinyasr-id-ms.tzf.gz`; the companion VAD file is not a speech model).
+priv fn is_catalog_tinyasr_gz(filename: str) -> bool {
+    match catalog_model_by_filename(filename) {
+        .Some(cm) => cm.kind == DL_KIND_TINYASR_GZ && cm.slot < MODEL_SPEECH_CATALOG_COUNT
+        .None => false
+    }
+}
+
 priv fn model_file_stem(file: str) -> str {
     let leaf = path_basename(file)
     if ends_with_ci(leaf, ".gguf") {
@@ -316,7 +325,7 @@ priv fn scan_gguf_models_in_dir(dir: str, mut out: Vec<ScannedModel>) needs { st
         std.sys.IoError { .. } => []
     }
     for e in entries {
-        if e.name.len() < 6 || (!ends_with_ci(e.name, ".gguf") && !is_catalog_legacy_bin(e.name)) || is_auxiliary_gguf(e.name) { continue }
+        if e.name.len() < 6 || (!ends_with_ci(e.name, ".gguf") && !is_catalog_legacy_bin(e.name) && !is_catalog_tinyasr_gz(e.name)) || is_auxiliary_gguf(e.name) { continue }
         let full = path_join(dir, e.name)
         let already = for prev in out {
             if path_eq(prev.path, full) {
@@ -440,9 +449,10 @@ priv fn model_path_has_dot_segment(path: str, flavor: std.path.PathFlavor) -> bo
 priv fn is_deletable_speech_model_filename(leaf: str) -> bool {
     if leaf.len() == 0 || is_auxiliary_gguf(leaf) { return false }
     let has_ext = (ends_with_ci(leaf, ".gguf") && leaf.len() > 5) || (ends_with_ci(leaf, ".bin") && leaf.len() > 4)
+        || (ends_with_ci(leaf, ".tzf.gz") && leaf.len() > 7)
     if !has_ext { return false }
     let .Some(cm) = catalog_model_by_filename(leaf) else { return false }
-    cm.slot < MODEL_SPEECH_CATALOG_COUNT && cm.kind == DL_KIND_GGUF
+    cm.slot < MODEL_SPEECH_CATALOG_COUNT && (cm.kind == DL_KIND_GGUF || cm.kind == DL_KIND_TINYASR_GZ)
 }
 
 /// Normalizes an allowed `models` directory (`blood_hex_home` with `append_models = true`, or

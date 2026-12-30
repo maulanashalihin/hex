@@ -19,7 +19,7 @@ enum {
     HEX_DL_VERIFYING = 3, HEX_DL_INSTALLING = 4, HEX_DL_DONE = 5,
     HEX_DL_CANCELLED = 6, HEX_DL_FAILED = 7,
 };
-enum { HEX_DL_KIND_GGUF = 0, HEX_DL_KIND_CLEANUP_ZIP = 1 };
+enum { HEX_DL_KIND_GGUF = 0, HEX_DL_KIND_CLEANUP_ZIP = 1, HEX_DL_KIND_TINYASR_GZ = 2 };
 
 static const uint64_t kCleanupMaxEntries = 64uLL;
 static const uint64_t kCleanupMaxBytes   = 64uLL * 1024uLL * 1024uLL;
@@ -547,7 +547,7 @@ static void run_download_job(uint64_t gen, uint64_t kind, NSString *urlStr, NSSt
 
         dl_set_state(gen, HEX_DL_INSTALLING, expectedBytes, expectedBytes, NULL, true);
         bool installed = false;
-        if (kind == HEX_DL_KIND_GGUF) {
+        if (kind == HEX_DL_KIND_GGUF || kind == HEX_DL_KIND_TINYASR_GZ) {
             if (rename(partialCs, destCs) == 0) {
                 fsync_dir_path(dirCs);
                 (void)write_gguf_receipt(destCs, expectedBytes, shaCs);
@@ -573,7 +573,7 @@ uint64_t hex_mac_download_start(uint64_t job_id, uint64_t slot, uint64_t kind,
                                 uint64_t expected_bytes,
                                 const uint8_t *sha256_hex, uint64_t sha_len,
                                 const uint8_t *user_agent, uint64_t ua_len) {
-    if (job_id == 0 || expected_bytes == 0 || kind > HEX_DL_KIND_CLEANUP_ZIP) return 0;
+    if (job_id == 0 || expected_bytes == 0 || kind > HEX_DL_KIND_TINYASR_GZ) return 0;
     if (!url || url_len == 0 || url_len > 2048 || memchr(url, 0, (size_t)url_len)) return 0;
     if (!models_dir || dir_len == 0 || dir_len > 1024 || memchr(models_dir, 0, (size_t)dir_len)) return 0;
     if (!dl_is_safe_leaf((const char *)filename, (size_t)name_len)) return 0;

@@ -222,6 +222,10 @@ priv fn model_lang_set_contains(set: ModelLangSet, code: str) -> bool {
             | "el" | "ro" | "hu" | "mk" => true
             _ => false
         }
+        .IndonesianMalay => match code {
+            "id" | "ms" => true
+            _ => false
+        }
         .Nemotron35 => nemotron_3_5_locale(code) is .Some
     }
 }

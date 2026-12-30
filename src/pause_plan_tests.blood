@@ -429,6 +429,7 @@ test "MediaGuard DuckOutput restores cleanly even when released mid-ramp" {
 test "Parakeet skips chunked streaming (Hex #1933) and offline pad adds 400ms trailing silence after 1.5s floor (Hex #657)" {
     assert !ModelFamily.Parakeet.allows_live_stream()
     assert ModelFamily.Qwen3.allows_live_stream()
+    assert !ModelFamily.TinyAsr.allows_live_stream()
     // Short clip (100ms) -> 1.5s floor + 400ms trailing silence = 30,400 samples
     assert offline_padded_len(1_600u64) == 30_400u64
     // Normal clip (3s = 48,000) -> 48,000 + 6,400 = 54,400 samples

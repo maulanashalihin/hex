@@ -16,6 +16,7 @@ priv const DL_STATE_FAILED: u64 = 7
 
 priv const DL_KIND_GGUF: u64 = 0
 priv const DL_KIND_CLEANUP_ZIP: u64 = 1
+priv const DL_KIND_TINYASR_GZ: u64 = 2
 
 priv const HF_DEFAULT_ENDPOINT: str = "https://huggingface.co"
 
@@ -300,18 +301,18 @@ priv fn model_picker_row_cols(name_x: f32, trail_x: f32, trail_w: f32, badge: st
     (name_x, name_w, badge_x, badge_w, trail_x, trail_w)
 }
 
-/// Destination file path for an active GGUF download inside `models_dir`, or `""` when idle.
+/// Destination file path for an active GGUF/TinyASR download inside `models_dir`, or `""` when idle.
 priv fn active_download_target_path(d: ModelDownloadSnap, models_dir: str) -> str {
     if !d.is_active() || models_dir.len() == 0 { return "" }
     let .Some(m) = core_download_model(d.slot) else { return "" }
-    if m.kind != DL_KIND_GGUF { return "" }
+    if m.kind != DL_KIND_GGUF && m.kind != DL_KIND_TINYASR_GZ { return "" }
     path_join(models_dir, m.filename)
 }
 
 priv fn model_download_targets_filename(d: ModelDownloadSnap, filename: str) -> bool {
     if !d.is_active() || filename.len() == 0 { return false }
     let .Some(m) = core_download_model(d.slot) else { return false }
-    m.kind == DL_KIND_GGUF && std.text.eq_ignore_ascii_case(m.filename, filename)
+    (m.kind == DL_KIND_GGUF || m.kind == DL_KIND_TINYASR_GZ) && std.text.eq_ignore_ascii_case(m.filename, filename)
 }
 
 priv fn model_picker_row_deletable(m: InstalledModel, snap: SettingsSnap) -> bool {
